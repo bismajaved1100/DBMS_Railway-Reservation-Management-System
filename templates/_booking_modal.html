@@ -1,0 +1,59 @@
+<div class="p-4 sm:p-6" id="seatSelectionPhase">
+    
+    <div class="flex justify-between items-center mb-6 p-4 bg-gray-50 rounded-lg shadow-inner border-l-4 border-indigo-400">
+        <div class="text-sm font-medium text-gray-700">
+            <p class="text-base font-semibold text-indigo-800">{{ schedule_details.train_name }}</p>
+            <p class="text-xs">{{ schedule_details.source_name }} &rarr; {{ schedule_details.destination_name }}</p>
+        </div>
+        <div class="text-lg font-semibold text-gray-800">
+            Total Seats: <span class="text-indigo-600">{{ total_capacity }}</span> | Booked: <span class="text-red-600">{{ booked_seats | length }}</span>
+            <input type="hidden" id="modal_schedule_id" value="{{ schedule_id }}">
+            <input type="hidden" id="modal_base_price" value="{{ base_price }}">
+        </div>
+    </div>
+
+    <div class="flex justify-center mb-4 text-sm space-x-6 text-gray-600">
+        <div class="flex items-center">
+            <span class="inline-block w-4 h-4 bg-green-500 rounded-sm mr-2 shadow"></span> Available
+        </div>
+        <div class="flex items-center">
+            <span class="inline-block w-4 h-4 bg-red-500 rounded-sm mr-2 shadow"></span> Booked
+        </div>
+        <div class="flex items-center">
+            <span class="inline-block w-4 h-4 bg-yellow-500 rounded-sm mr-2 border border-yellow-700"></span> Selected
+        </div>
+    </div>
+
+    <div id="seatGrid" class="grid grid-cols-8 sm:grid-cols-10 md:grid-cols-12 lg:grid-cols-15 gap-2 justify-center p-4 border border-gray-200 rounded-lg bg-gray-100 max-h-96 overflow-y-auto">
+        {% for seat in total_seats %}
+            {% set is_booked = seat in booked_seats %}
+            <div data-seat-number="{{ seat }}"
+                {% if not is_booked %}onclick="window.selectSeat(this, '{{ seat }}')" {% endif %}
+                class="seat-item p-2 text-center text-xs font-semibold rounded-lg shadow cursor-pointer select-none
+                        transition duration-150 ease-in-out 
+                        {% if is_booked %}
+                            bg-red-500 text-white cursor-not-allowed opacity-70
+                        {% else %}
+                            bg-green-500 text-white hover:bg-green-600 hover:shadow-lg
+                        {% endif %}">
+                {{ seat }}
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="mt-6 p-6 bg-indigo-50 rounded-lg shadow-md border-t border-indigo-200">
+        <p id="seatSelectionMessage" class="text-center text-xl font-bold text-indigo-700 mb-4">
+            Total Price: <span id="currentTotalPrice">0</span> PKR
+        </p>
+
+        <div class="flex justify-center space-x-4">
+            <button onclick="window.openPassengerModal()"
+                    id="proceedToDetailsButton"
+                    class="bg-indigo-600 text-white py-3 px-10 rounded-lg font-semibold text-lg hover:bg-indigo-700 transition duration-300 shadow-xl disabled:bg-gray-400"
+                    type="button"
+                    disabled>
+                Proceed to Details (<span id="selectedSeatCount">0</span> Seat(s))
+            </button>
+        </div>
+    </div>
+</div>

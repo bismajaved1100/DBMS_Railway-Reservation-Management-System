@@ -1,0 +1,359 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <h1 class="text-3xl font-extrabold text-gray-900 mb-6 text-center">Find Your Train Ticket</h1>
+
+    <div class="bg-white p-6 rounded-xl shadow-2xl mb-8">
+        <form action="{{ url_for('search_trains') }}" method="POST" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div>
+                    <label for="source_station" class="block text-sm font-medium text-gray-700 mb-1">Source Station</label>
+                    <select id="source_station" name="source_station" required
+                            class="mt-1 block w-full pl-3 pr-10 py-3 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md shadow-sm border">
+                        <option value="" disabled selected>Select Source</option>
+                        {% for station in stations %}
+                        <option value="{{ station.station_id }}">{{ station.station_name }} ({{ station.city }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label for="destination_station" class="block text-sm font-medium text-gray-700 mb-1">Destination Station</label>
+                    <select id="destination_station" name="destination_station" required
+                            class="mt-1 block w-full pl-3 pr-10 py-3 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md shadow-sm border">
+                        <option value="" disabled selected>Select Destination</option>
+                        {% for station in stations %}
+                        <option value="{{ station.station_id }}">{{ station.station_name }} ({{ station.city }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label for="travel_date" class="block text-sm font-medium text-gray-700 mb-1">Travel Date</label>
+                    <input type="date" id="travel_date" name="travel_date" required
+                           class="mt-1 block w-full pl-3 pr-4 py-3 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md shadow-sm border"
+                           {# This line ensures the browser prevents past date selection #}
+                           min="{{ min_date }}" 
+                           {# This line ensures the date field is pre-filled, either with search result or today's date #}
+                           value="{{ search_date or min_date }}">
+                </div>
+
+                <button type="submit"
+                        class="w-full bg-indigo-600 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-indigo-700 transition duration-300 ease-in-out transform hover:scale-105">
+                    Search Trains
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {% if search_results %}
+    <h2 class="text-2xl font-bold text-gray-800 mb-4">Available Trains on {{ search_date }}</h2>
+    <div class="space-y-4">
+        {% for schedule in search_results %}
+        <div class="bg-white p-5 rounded-xl shadow-lg flex justify-between items-center transition duration-300 hover:shadow-xl">
+            <div class="flex-1">
+                <p class="text-xl font-bold text-indigo-600">{{ schedule.train_name }} ({{ schedule.train_number }})</p>
+                <p class="text-sm text-gray-500">{{ schedule.source_name }} &rarr; {{ schedule.destination_name }}</p>
+            </div>
+
+            <div class="flex-1 text-center">
+                <p class="text-lg font-semibold text-gray-800">Departs: {{ schedule.departure_time }}</p>
+                <p class="text-lg font-semibold text-gray-800">Arrives: {{ schedule.arrival_time }}</p>
+            </div>
+
+            <div class="flex-1 text-center">
+                <p class="text-2xl font-extrabold text-green-600">PKR {{ "%.0f" | format(schedule.base_price) }}</p>
+                <p class="text-sm text-gray-500">Available Seats: 
+                    <span class="font-bold {% if schedule.available_seats_count < 10 %}text-red-500{% else %}text-green-500{% endif %}">
+                        {{ schedule.available_seats_count }}
+                    </span>
+                </p>
+            </div>
+
+            <div class="ml-6">
+                {% if schedule.available_seats_count > 0 %}
+                <button type="button" 
+                        data-schedule-id="{{ schedule.schedule_id }}"
+                        onclick="window.openBookingModal(this.dataset.scheduleId)"
+                        class="bg-blue-600 text-white font-semibold py-2 px-6 rounded-lg shadow-md hover:bg-blue-700 transition duration-300">
+                    Book Now
+                </button>
+                {% else %}
+                <button disabled class="bg-gray-400 text-white font-semibold py-2 px-6 rounded-lg cursor-not-allowed">
+                    Sold Out
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% elif search_results is not none %}
+    <div class="text-center p-8 bg-white rounded-xl shadow-lg">
+        <p class="text-xl text-red-500 font-semibold">No trains found for this route on the specified date.</p>
+    </div>
+    {% endif %}
+
+    <div id="bookingModal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 hidden transition-opacity duration-300 items-center justify-center">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl transform transition-all overflow-hidden">
+            <div class="p-4 sm:p-6 flex justify-between items-center border-b border-gray-200">
+                <h3 id="modalTitle" class="text-2xl font-bold text-gray-900">Seat Selection</h3>
+                <button onclick="window.closeBookingModal()" class="text-gray-400 hover:text-gray-600 transition">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <div id="modalContentBody">
+                </div>
+
+            <div id="passengerDetailsContainer" class="p-6 hidden">
+                </div>
+        </div>
+    </div>
+    </div>
+
+<script>
+    // ====================================================================
+    // GLOBAL STATE OBJECT INITIALIZATION (CRITICAL: DEFINED AT THE TOP)
+    // ====================================================================
+    window.seatBookingState = {
+        selectedSeats: [], // Array of selected seat numbers (e.g., ['S1', 'S5'])
+        scheduleId: null,
+        basePrice: 0,
+        travelDate: null // 🎯 FIX 1: New property to hold the travel date
+    };
+    
+    // ====================================================================
+    // MODAL CONTROL FUNCTIONS
+    // ====================================================================
+
+    function openBookingModal(scheduleId) {
+        // 🎯 FIX 2: Read the current value of the travel date input field
+        const selectedDate = document.getElementById('travel_date').value;
+        
+        // Safety check - if no date, don't proceed
+        if (!selectedDate) {
+            alert('Please select a valid travel date before booking.');
+            return;
+        }
+
+        // 1. Initialize Global State for Multi-Seat Booking
+        window.seatBookingState.selectedSeats = [];
+        window.seatBookingState.scheduleId = scheduleId;
+        window.seatBookingState.basePrice = 0;
+        window.seatBookingState.travelDate = selectedDate; // 🎯 FIX 2: Store the date
+        
+        // 2. Clear previous content and show modal structure
+        const modal = document.getElementById('bookingModal');
+        const modalBody = document.getElementById('modalContentBody');
+        const detailsContainer = document.getElementById('passengerDetailsContainer');
+
+        detailsContainer.classList.add('hidden'); 
+        modalBody.classList.remove('hidden'); 
+        modalBody.innerHTML = ''; 
+        document.getElementById('modalTitle').textContent = 'Loading Seats...';
+        modal.classList.remove('hidden');
+        
+        // 🎯 FIX 3: Construct the URL with the travel_date query parameter
+        // Use encodeURIComponent to handle special characters (though dates are safe)
+        const url = `/book/seat_selection/${scheduleId}?travel_date=${encodeURIComponent(selectedDate)}`;
+
+        // 3. Load Seat Selection Content via AJAX
+        fetch(url) // Use the new URL with the query parameter
+            .then(response => {
+                if (!response.ok) {
+                    // This block now catches errors from the server when the date IS sent
+                    return response.json().then(data => { throw new Error(data.error || `HTTP error! status: ${response.status}`); });
+                }
+                return response.text();
+            })
+            .then(html => {
+                modalBody.innerHTML = html;
+                document.getElementById('modalTitle').textContent = 'Seat Selection';
+
+                // CRITICAL: Get the price from the newly loaded content and save it to the global state
+                const priceElement = document.getElementById('modal_base_price');
+                window.seatBookingState.basePrice = parseFloat(priceElement ? priceElement.value : '0') || 0;
+            })
+            .catch(error => {
+                // 🎯 FIX 4: Corrected template literal for error message
+                modalBody.innerHTML = `<p class="text-red-500 p-4">Failed to load booking details: ${error.message}</p>`;
+                console.error('Error loading modal content:', error);
+            });
+    }
+    
+    function closeBookingModal() {
+        document.getElementById('bookingModal').classList.add('hidden');
+        document.getElementById('modalContentBody').innerHTML = '';
+        document.getElementById('passengerDetailsContainer').innerHTML = '';
+    }
+
+    /**
+     * Function to switch back from Passenger Details to Seat Selection.
+     * Called by the "Back" button inside the dynamically generated form.
+     */
+    window.goBackToSeatSelection = function() {
+        document.getElementById('modalTitle').textContent = 'Seat Selection';
+        document.getElementById('passengerDetailsContainer').classList.add('hidden');
+        document.getElementById('modalContentBody').classList.remove('hidden');
+    };
+
+    // ====================================================================
+    // CRITICAL FIX: SEAT SELECTION LOGIC (MOVED BACK TO HOME.HTML)
+    // ====================================================================
+    
+    /**
+     * Toggles seat selection state and updates the UI/summary.
+     */
+    window.selectSeat = function(element, seatNumber) {
+        const state = window.seatBookingState;
+        const index = state.selectedSeats.indexOf(seatNumber);
+        
+        // Ensure basePrice is set from the loaded hidden input (Safety check)
+        if (!state.basePrice) {
+             const priceElement = document.getElementById('modal_base_price');
+             state.basePrice = parseFloat(priceElement ? priceElement.value : '0') || 0;
+        }
+
+        if (index > -1) {
+            // Deselect seat
+            state.selectedSeats.splice(index, 1);
+            element.classList.remove('bg-yellow-500', 'border-yellow-700');
+            element.classList.add('bg-green-500', 'hover:bg-green-600');
+        } else {
+            // Select seat
+            state.selectedSeats.push(seatNumber);
+            element.classList.remove('bg-green-500', 'hover:bg-green-600');
+            element.classList.add('bg-yellow-500', 'border-yellow-700');
+        }
+
+        // --- Update UI based on selection ---
+        
+        const count = state.selectedSeats.length;
+        const totalPrice = count * state.basePrice;
+        
+        // IMPORTANT: These IDs MUST exist in the loaded _booking_modal.html
+        const proceedButton = document.getElementById('proceedToDetailsButton');
+        const selectionMessage = document.getElementById('seatSelectionMessage');
+        const seatCountSpan = document.getElementById('selectedSeatCount');
+        
+        if (count > 0) {
+            selectionMessage.innerHTML = `Seat(s) ${state.selectedSeats.join(', ')} selected. Total Price: <span class="font-bold text-green-600">PKR ${totalPrice.toFixed(0)}</span>`;
+        } else {
+            selectionMessage.innerHTML = `Please select one or more available seats. Total Price: <span class="font-bold text-indigo-700">0</span> PKR`;
+        }
+
+        // Update the button text and state
+        if (count > 0) {
+            proceedButton.disabled = false;
+            seatCountSpan.textContent = count;
+            proceedButton.innerText = `Proceed to Details (${count} Seat${count > 1 ? 's' : ''})`;
+        } else {
+            proceedButton.disabled = true;
+            seatCountSpan.textContent = 0;
+            proceedButton.innerText = `Proceed to Details (0 Seat(s))`;
+        }
+    };
+
+
+    // ====================================================================
+    // PASSENGER FORM GENERATION LOGIC
+    // ====================================================================
+
+    window.openPassengerModal = function() {
+        const state = window.seatBookingState;
+        if (state.selectedSeats.length === 0) {
+            alert('Please select at least one seat.');
+            return;
+        }
+
+        const modalTitle = document.getElementById('modalTitle');
+        const contentBody = document.getElementById('modalContentBody'); 
+        const detailsView = document.getElementById('passengerDetailsContainer'); 
+
+        // 1. Inject the entire form structure into the empty container
+        detailsView.innerHTML = `
+            <h3 class="text-2xl font-bold text-indigo-800 mb-6 text-center">Passenger Details</h3>
+            
+            <form id="multiBookingForm" action="{{ url_for('complete_booking') }}" method="POST">
+                
+                <input type="hidden" name="schedule_id" value="${state.scheduleId}">
+                <input type="hidden" name="total_price" id="formTotalPrice" value="${(state.selectedSeats.length * state.basePrice).toFixed(2)}">
+                
+                <input type="hidden" name="travel_date" value="${state.travelDate}"> 
+                
+                <div id="passengerFormsContainer" class="space-y-6 max-h-96 overflow-y-auto p-2">
+                    </div>
+
+                <div class="mt-8 pt-4 border-t border-gray-200 flex justify-between items-center">
+                    <button type="button" 
+                            onclick="window.goBackToSeatSelection()"
+                            class="bg-gray-500 text-white py-2 px-6 rounded-lg font-semibold hover:bg-gray-600">
+                        &larr; Back to Seat Selection
+                    </button>
+
+                    <button type="submit"
+                            id="submitBookingButton"
+                            class="bg-green-600 text-white py-3 px-8 rounded-lg font-semibold text-lg hover:bg-green-700 transition duration-300 shadow-xl">
+                        Confirm Booking
+                    </button>
+                </div>
+            </form>
+        `;
+        
+        // 2. Locate the dynamic container inside the new structure
+        const container = document.getElementById('passengerFormsContainer');
+        let passengerFormsHtml = '';
+
+        // 3. Generate the indexed fields
+        state.selectedSeats.forEach((seatNumber, index) => {
+            const price = state.basePrice;
+            
+            // Only require mobile number for the first passenger
+            const mobileInput = index === 0 ? `
+                <div>
+                    <label for="mobile_number_${index}" class="block text-sm font-medium text-gray-700">Mobile Number</label>
+                    <input type="tel" id="mobile_number_${index}" name="mobile_number_${index}" required
+                            placeholder="Enter mobile number"
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                ` : `<input type="hidden" name="mobile_number_${index}" value="NOT_REQUIRED">`; // Hidden input for subsequent seats
+
+            passengerFormsHtml += `
+                <div class="p-4 border border-indigo-200 rounded-lg bg-indigo-50 space-y-3">
+                    <h4 class="text-lg font-bold text-indigo-700">Passenger ${index + 1} (Seat ${seatNumber}) - PKR ${price.toFixed(0)}</h4>
+                    
+                    <input type="hidden" name="seat_number_${index}" value="${seatNumber}">
+                    <input type="hidden" name="price_${index}" value="${price.toFixed(2)}">
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="passenger_name_${index}" class="block text-sm font-medium text-gray-700">Full Name</label>
+                            <input type="text" id="passenger_name_${index}" name="passenger_name_${index}" required
+                                    placeholder="Enter full name"
+                                    class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+
+                        <div>
+                            <label for="cnic_${index}" class="block text-sm font-medium text-gray-700">CNIC Number (e.g., 12345-1234567-1)</label>
+                            <input type="text" id="cnic_${index}" name="cnic_${index}" required
+                                    title="Format: XXXXX-XXXXXXX-X"
+                                    placeholder="XXXXX-XXXXXXX-X"
+                                    class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        ${mobileInput}
+                    </div>
+                </div>
+            `;
+        });
+        
+        container.innerHTML = passengerFormsHtml;
+
+        // 4. Switch views
+        modalTitle.textContent = `Passenger Details & Payment (${state.selectedSeats.length} Seats)`;
+        contentBody.classList.add('hidden'); 
+        detailsView.classList.remove('hidden'); 
+    };
+
+</script>
+{% endblock %}

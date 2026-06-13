@@ -1,0 +1,61 @@
+/*
+ * Global Stylesheet for the Railway Booking and Management System
+ * This file is linked in 'templates/layout.html' and applies to ALL pages.
+ * It provides the structural and non-Tailwind specific styles.
+ */
+
+/* 1. Base Font and Background */
+body {
+    /* Loads the 'Inter' font defined in layout.html */
+    font-family: 'Inter', sans-serif;
+    background-color: #f3f4f6;
+    
+    /* Setup for Sticky Footer: ensures body takes full viewport height */
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 2. Main Content Container */
+.container {
+    /* Sets the maximum width for desktop view */
+    max-width: 1200px;
+    /* Centers the container horizontally */
+    margin: 0 auto;
+    /* Adds internal padding */
+    padding: 1rem;
+    /* Ensures it uses full width on smaller screens */
+    width: 100%;
+}
+
+/* 3. Main Content Block */
+main {
+    /* Ensures the main content expands to fill available space, pushing the footer to the bottom */
+    flex-grow: 1;
+}
+
+/* 4. Custom Component Overrides / Specific CSS */
+
+/* Ensures the responsive container for tables works correctly */
+.table-responsive {
+    overflow-x: auto;
+    border-radius: 0.75rem; /* Matches Tailwind's rounded-xl */
+}
+
+/* Custom hover effect for interactive cards (e.g., admin dashboard cards) 
+   These classes should be applied alongside Tailwind classes in the HTML. */
+.dashboard-card {
+    /* Adding a smooth transition for the shadow and lift effect */
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.dashboard-card:hover {
+    /* Slightly increased shadow and subtle upward lift on hover */
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    transform: translateY(-5px);
+}
+
+/* Basic Form Focus Effect (can be used to override default browser focus outlines) */
+input:focus, select:focus, textarea:focus {
+    outline: 2px solid theme('colors.indigo.500'); /* Use the theme color */
+    outline-offset: 1px;
+}

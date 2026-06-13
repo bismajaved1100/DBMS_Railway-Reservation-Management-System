@@ -1,0 +1,53 @@
+<!-- Passenger details form (loaded into #passengerContent in home.html) -->
+<div class="p-6">
+    <div class="mb-6 p-4 bg-yellow-50 rounded-lg border border-yellow-200 text-gray-700 text-center">
+        <p class="font-semibold text-lg">Booking Summary</p>
+        <p>Seat Number: <span id="summarySeat" class="font-bold text-indigo-600">--</span></p>
+        <p>Ticket Price: PKR <span id="summaryPrice" class="font-bold text-green-600">--</span></p>
+    </div>
+
+    <form action="{{ url_for('complete_booking') }}" method="POST" class="space-y-4">
+        <!-- Hidden fields for booking data -->
+        <input type="hidden" name="schedule_id" id="finalScheduleId" required>
+        <input type="hidden" name="seat_number" id="finalSeatNumber" required>
+        <input type="hidden" name="price_paid" id="finalPricePaid" required>
+
+        <!-- Passenger Name -->
+        <div>
+            <label for="passenger_name" class="block text-sm font-medium text-gray-700">Full Name</label>
+            <input type="text" id="passenger_name" name="passenger_name" required
+                   placeholder="Enter passenger's full name"
+                   class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+        </div>
+
+        <!-- CNIC -->
+        <div>
+            <label for="cnic" class="block text-sm font-medium text-gray-700">CNIC Number (e.g., 12345-1234567-1)</label>
+            <input type="text" id="cnic" name="cnic" required
+                   pattern="[0-9]{5}-[0-9]{7}-[0-9]{1}"
+                   title="Format: 12345-1234567-1"
+                   placeholder="XXXXX-XXXXXXX-X"
+                   class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+        </div>
+
+        <!-- Mobile Number -->
+        <div>
+            <label for="mobile_number" class="block text-sm font-medium text-gray-700">Mobile Number</label>
+            <input type="tel" id="mobile_number" name="mobile_number" required
+                   placeholder="Enter mobile number"
+                   class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+        </div>
+        
+        <div class="pt-4 flex justify-between items-center">
+            <button type="button" onclick="closePassengerModal(); openBookingModal(document.getElementById('finalScheduleId').value, document.getElementById('finalPricePaid').value);"
+                    class="bg-gray-300 text-gray-700 py-2 px-6 rounded-lg font-semibold hover:bg-gray-400 transition duration-300">
+                ← Back to Seat
+            </button>
+
+            <button type="submit"
+                    class="bg-green-600 text-white py-3 px-10 rounded-lg font-semibold text-lg hover:bg-green-700 transition duration-300 shadow-xl">
+                Confirm & Book Ticket
+            </button>
+        </div>
+    </form>
+</div>
